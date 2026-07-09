@@ -4,7 +4,7 @@ from .models import Category, Product, ProductImage
 
 class CategorySerializer(serializers.ModelSerializer):
     """Сериализатор категории"""
-    children = serializers.SerializerMethodField()
+    children = serializers.SerializerMethodField()  # ищет метод по имени
     product_count = serializers.SerializerMethodField()
 
     class Meta:
@@ -16,10 +16,14 @@ class CategorySerializer(serializers.ModelSerializer):
         """Возвращает дочерние категории"""
         if obj.children.exists():
             return CategorySerializer(obj.children.all(), many=True).data
+            # Проблема N+1, prefetch_related во views get_queryset, предварительно загружает все связанные объекты одним запросом
+            # и сохраняет их в кеше, чтобы при обращении к obj.children.all() не делать новые запросы к БД.
         return []
 
     def get_product_count(self, obj):
         """Возвращает количество товаров в категории"""
+        if hasattr(obj, 'products_count'):
+            return obj.products_count
         return obj.products.filter(is_active=True).count()
 
 
@@ -51,9 +55,13 @@ class ProductListSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True)
     current_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
 
+    average_rating = serializers.SerializerMethodField()
+    reviews_count = serializers.SerializerMethodField()
+
     class Meta:
         model = Product
         fields = [
             'id', 'name', 'slug', 'current_price', 'price', 'discount_price',
-            'category', 'category_name', 'image', 'stock', 'is_active'
+            'category', 'category_name', 'image', 'stock', 'is_active',
+            'average_rating', 'reviews_count'
         ]

@@ -69,7 +69,10 @@ class CartItem(models.Model):
     class Meta:
         verbose_name = "Товар в корзине"
         verbose_name_plural = "Товары в корзине"
-        unique_together = ['cart', 'product']  # Один товар может быть в корзине только один раз
+        # unique_together = ['cart', 'product']  # Устарел!
+        constraints = [
+            models.UniqueConstraint(fields=['cart', 'product'], name='unique_cart_product')
+        ]  # Один товар может быть в корзине только один раз
 
     def __str__(self):
         return f"{self.quantity} x {self.product.name}"
