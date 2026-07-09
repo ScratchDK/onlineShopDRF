@@ -3,7 +3,7 @@ from .models import Category, Product, ProductImage
 
 
 # Работает только с ForeignKey
-class ProductImageInline(admin.TabularInline):
+class ProductImageInline(admin.TabularInline):  # встраивание связанных моделей
     model = ProductImage
     extra = 1  # Сколько пустых форм для добавления новых объектов будет показано по умолчанию
     fields = ['image', 'alt_text', 'is_main']
@@ -23,7 +23,7 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = ['name', 'price', 'discount_price', 'stock', 'category', 'is_active', 'created_at']
     list_filter = ['category', 'is_active', 'created_at']
     search_fields = ['name', 'description']
-    prepopulated_fields = {'slug': ('name',)}
+    prepopulated_fields = {'slug': ('name',)}  # автоматическое заполнение slug
     readonly_fields = ['created_at', 'updated_at']
     inlines = [ProductImageInline]
     fieldsets = (
@@ -38,7 +38,7 @@ class ProductAdmin(admin.ModelAdmin):
         }),
         ('Даты', {
             'fields': ('created_at', 'updated_at'),
-            'classes': ('collapse',)
+            'classes': ('collapse',)  # Свернуть по умолчанию
         }),
     )
 

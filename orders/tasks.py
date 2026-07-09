@@ -9,7 +9,8 @@ def send_order_confirmation_email(order_id):
     """Отправка письма с подтверждением заказа ТОЛЬКО если нужно"""
     try:
         # С select_related (1 запрос к БД), а не 2 как в случае с order = Order.objects.get(id=order_id), user = order.user
-        order = Order.objects.select_related('user').get(id=order_id)
+        # order = Order.objects.select_related('user').get(id=order_id) - Возможная проблема в будущем при добавлении связей
+        order = Order.objects.select_related('user').prefetch_related('items').get(id=order_id)  # Исправленная версия
         # SELECT * FROM orders
         # INNER JOIN users ON orders.user_id = users.id
         # WHERE orders.id = 1
@@ -75,7 +76,7 @@ def should_send_email_notification(order):
 
     # Авторизованный пользователь
     # Если email подтвержден
-    if hasattr(user, 'is_verified') and user.is_verified:
+    if user.is_active:
         # Отправляем только если согласен на рассылку
         return user.mailing_confirmation
 

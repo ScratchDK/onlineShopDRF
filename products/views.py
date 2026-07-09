@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAdminUser
 from django_filters.rest_framework import DjangoFilterBackend
 from django.shortcuts import get_object_or_404
-from django.db.models import F, Q
+from django.db.models import Avg, Count, Q, F
 from .models import Category, Product
 from .serializers import CategorySerializer, ProductSerializer, ProductListSerializer
 
@@ -15,6 +15,11 @@ class CategoryViewSet(viewsets.ModelViewSet):
     serializer_class = CategorySerializer
     lookup_field = 'slug'  # это параметр, который указывает, по какому полю модели искать объект в URL вместо стандартного pk
     permission_classes = [IsAuthenticatedOrReadOnly]
+
+    def get_queryset(self):
+        return super().get_queryset().annotate(
+            products_count=Count('products', filter=Q(products__is_active=True))
+        ).prefetch_related('children')  # Q потому что иначе Count не примет
 
     @action(detail=True, methods=['get'])
     def products(self, request, slug=None):
@@ -36,6 +41,19 @@ class ProductViewSet(viewsets.ModelViewSet):
     ordering = ['-created_at']
     permission_classes = [IsAuthenticatedOrReadOnly]
 
+    def get_queryset(self):
+        """Аннотируем товары средним рейтингом и количеством отзывов"""
+        queryset = super().get_queryset()
+
+        # Добавляем аннотации для всех запросов
+        if self.action == "list":
+            queryset = queryset.annotate(
+                avg_rating=Avg('reviews__rating'),
+                reviews_cnt=Count('reviews')
+            )
+
+        return queryset
+
     def get_serializer_class(self):
         """Разные сериализаторы для списка и деталей"""
         if self.action == 'list':
@@ -45,8 +63,8 @@ class ProductViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         """Только админ может создавать/изменять/удалять товары"""
         if self.action in ['create', 'update', 'partial_update', 'destroy']:
-            self.permission_classes = [IsAdminUser]
-        return super().get_permissions()
+            return [IsAdminUser()]
+        return [IsAuthenticatedOrReadOnly()]
 
     @action(detail=False, methods=['get'])
     def popular(self, request):

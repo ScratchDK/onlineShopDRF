@@ -1,5 +1,6 @@
 from django.db import models
-from django.utils.text import slugify
+from django.db.models import Avg
+from django.utils.text import slugify  # преобразует строку, чтобы она содержала только латинские буквы, цифры, дефисы и подчеркивания, удаляя или заменяя всё остальное
 
 
 class Category(models.Model):
@@ -56,6 +57,20 @@ class Product(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Дата обновления")
 
+    @property
+    def average_rating(self):
+        if hasattr(self, 'avg_rating'):
+            avg = self.avg_rating
+            return round(avg, 1) if avg is not None else 0
+        avg = self.reviews.aggregate(Avg('rating'))['rating__avg']  # aggregate - медленно, мно запросов к БД
+        return round(avg, 1) if avg else 0
+
+    @property
+    def reviews_count(self):
+        if hasattr(self, 'reviews_cnt'):
+            return self.reviews_cnt
+        return self.reviews.count()
+
     class Meta:
         verbose_name = "Товар"
         verbose_name_plural = "Товары"
@@ -69,12 +84,31 @@ class Product(models.Model):
     def __str__(self):
         return self.name
 
+    def get_current_price(self, user=None, promo_code=None):
+        """ Возвращает цену с учетом всех скидок. Например:
+        user: Пользователь (для персональных скидок)
+        promo_code: Промокод (для скидок по промокоду)
+        """
+        price = self.price
+
+        # Скидка товара
+        if self.discount_price and self.discount_price < price:
+            price = self.discount_price
+
+        # Скидка по промокоду
+        if promo_code:
+            price = price * (1 - promo_code.discount_percent / 100)
+
+        # Скидка для премиум-пользователей
+        if user and hasattr(user, 'is_premium') and user.is_premium:
+            price = price * 0.95  # 5% скидка
+
+        return round(price, 2)  # Округляем до 2 знаков
+
     @property
     def current_price(self):
-        """Возвращает актуальную цену (со скидкой или без)"""
-        if self.discount_price and self.discount_price < self.price:
-            return self.discount_price
-        return self.price
+        """Актуальная цена (без учета промокодов и персональных скидок)"""
+        return self.get_current_price()
 
 
 class ProductImage(models.Model):

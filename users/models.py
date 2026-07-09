@@ -76,6 +76,7 @@ class CustomUser(AbstractUser):
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Дата обновления")
     # is_verified = models.BooleanField(default=False, verbose_name="Email подтвержден") - не нужно, используем is_active
     is_active = models.BooleanField(default=False)
+    is_premium = models.BooleanField(default=False, verbose_name="Премиум-пользователь")
 
     objects = CustomUserManager()
 
