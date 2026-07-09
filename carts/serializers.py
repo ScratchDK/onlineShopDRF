@@ -24,7 +24,13 @@ class AddToCartSerializer(serializers.Serializer):
 
 class UpdateCartItemSerializer(serializers.Serializer):
     """Сериализатор для обновления количества"""
-    quantity = serializers.IntegerField(min_value=1, max_value=999)
+    item_id = serializers.IntegerField()
+    quantity = serializers.IntegerField(min_value=1)
+
+
+class RemoveCartItemSerializer(serializers.Serializer):
+    """Сериализатор для удаления"""
+    item_id = serializers.IntegerField()
 
 
 class CartSerializer(serializers.ModelSerializer):

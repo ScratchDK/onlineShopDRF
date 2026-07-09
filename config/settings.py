@@ -35,14 +35,15 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt",
     "django_filters",
-    "drf_yasg",                                # авто документация
-    "django_extensions",
+    "drf_yasg",                                # auto doc
+    "django_extensions",                       # useful things like shell_plus and so on
 
-    # локальные apps
+    # local apps
     "users",
     "products",
     "carts",
-    'orders.apps.OrdersConfig',
+    'orders.apps.OrdersConfig',                # just different way to add a name
+    'reviews.apps.ReviewsConfig',
 ]
 
 MIDDLEWARE = [
@@ -137,13 +138,12 @@ AUTH_USER_MODEL = "users.CustomUser"
 
 REST_FRAMEWORK = {
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
-    # Настройки JWT-токенов
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
 }
 
-# Настройки срока действия токенов
+# Set token expiration dates
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),

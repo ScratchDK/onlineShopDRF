@@ -8,7 +8,7 @@ from products.models import Product
 from .models import Cart, CartItem
 from .serializers import (
     CartSerializer, AddToCartSerializer,
-    UpdateCartItemSerializer, CartItemSerializer
+    UpdateCartItemSerializer, RemoveCartItemSerializer
 )
 
 
@@ -77,12 +77,13 @@ class CartViewSet(viewsets.GenericViewSet):
             status=status.HTTP_200_OK
         )
 
-    @action(detail=False, methods=['post'], url_path='update/(?P<item_id>[^/.]+)')
-    def update_item(self, request, item_id=None):
+    @action(detail=False, methods=['post'])
+    def update_item(self, request):
         """Обновить количество товара в корзине"""
         serializer = UpdateCartItemSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        item_id = serializer.validated_data['item_id']
         quantity = serializer.validated_data['quantity']
 
         cart = self.get_cart(request)
@@ -100,9 +101,14 @@ class CartViewSet(viewsets.GenericViewSet):
 
         return Response({"message": "Количество обновлено"})
 
-    @action(detail=False, methods=['delete'], url_path='remove/(?P<item_id>[^/.]+)')
-    def remove_item(self, request, item_id=None):
+    @action(detail=False, methods=['delete'])
+    def remove_item(self, request):
         """Удалить товар из корзины"""
+        serializer = RemoveCartItemSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        item_id = serializer.validated_data['item_id']
+
         cart = self.get_cart(request)
         cart_item = get_object_or_404(CartItem, id=item_id, cart=cart)
         cart_item.delete()
@@ -153,5 +159,6 @@ class CartViewSet(viewsets.GenericViewSet):
 
         # Удаляем гостевую корзину
         guest_cart.delete()
+        user_cart.save(update_fields=['updated_at'])
 
         return Response({"message": "Корзина объединена"})

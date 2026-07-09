@@ -12,32 +12,13 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_staff:
-            return Order.objects.all()
-        return Order.objects.filter(user=user)
+        queryset = Order.objects.all() if user.is_staff else Order.objects.filter(user=user)
+        return queryset.prefetch_related('items', 'items__product')
 
     def get_serializer_class(self):
         if self.action == 'create':
             return OrderCreateSerializer
         return OrderSerializer
-
-    def create(self, request, *args, **kwargs):
-        """Создание заказа из корзины"""
-        serializer = self.get_serializer(data=request.data, context={'request': request})
-
-        try:
-            serializer.is_valid(raise_exception=True)
-            order = serializer.save()
-
-            output_serializer = OrderSerializer(order)
-            return Response(output_serializer.data, status=status.HTTP_201_CREATED)
-
-        except serializers.ValidationError as e:
-            # Возвращаем понятное сообщение об ошибке
-            return Response(
-                {"error": str(e.detail)},
-                status=status.HTTP_400_BAD_REQUEST
-            )
 
     @action(detail=True, methods=['post'])
     def cancel(self, request, pk=None):
@@ -59,10 +40,3 @@ class OrderViewSet(viewsets.ModelViewSet):
         order.save()
 
         return Response({"message": "Заказ успешно отменен"})
-
-    @action(detail=False, methods=['get'])
-    def my_orders(self, request):
-        """Мои заказы (краткая информация)"""
-        orders = self.get_queryset()
-        serializer = self.get_serializer(orders, many=True)
-        return Response(serializer.data)

@@ -33,7 +33,7 @@ services:
     build: .
     command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
     volumes:
-      - .:/app
+      - .:/app  # Автоматически синхронизируются с контейнером
       - static_volume:/app/staticfiles
       - media_volume:/app/media
     ports:
