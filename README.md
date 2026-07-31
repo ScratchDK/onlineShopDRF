@@ -28,7 +28,7 @@
 
 1. Клонировать репозиторий
     ```bash
-    git clone https://github.com/your-username/onlineShopDRF.git
+    git clone https://github.com/ScratchDK/onlineShopDRF.git
     cd onlineShopDRF
 
 2. Создать файл .env на основе .env.example:
